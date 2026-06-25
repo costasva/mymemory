@@ -12,6 +12,7 @@ wheels/
 # Secrets
 .env
 supabase.txt
+.streamlit/secrets.toml
 
 # Local DB backups
 backups/

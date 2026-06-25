@@ -1,7 +1,10 @@
 """Shared database utilities for MyMemory.
 
-Loads Supabase Postgres connection settings from the environment (.env) and
-exposes helpers to connect and to normalize keywords.
+Reads Supabase Postgres connection settings from, in order of precedence:
+  1. environment variables (loaded from a local .env via python-dotenv)
+  2. Streamlit secrets (st.secrets) when running on Streamlit Cloud
+
+This lets the same code run locally and on Streamlit Community Cloud.
 """
 
 import os
@@ -14,14 +17,34 @@ load_dotenv()
 TABLE_NAME = "notes"
 
 
+def _setting(name: str, default: str | None = None) -> str:
+    """Look up a config value from env vars first, then Streamlit secrets."""
+    if name in os.environ:
+        return os.environ[name]
+
+    # Import lazily so the CLI scripts (create_tables/backup_db) don't depend
+    # on Streamlit, and so this works outside a Streamlit runtime.
+    try:
+        import streamlit as st
+
+        if name in st.secrets:
+            return str(st.secrets[name])
+    except Exception:
+        pass
+
+    if default is not None:
+        return default
+    raise KeyError(f"Missing required setting: {name}")
+
+
 def get_connection():
     """Open a new psycopg2 connection to the Supabase Postgres database."""
     return psycopg2.connect(
-        host=os.environ["SUPABASE_DB_HOST"],
-        port=os.environ.get("SUPABASE_DB_PORT", "5432"),
-        dbname=os.environ["SUPABASE_DB_NAME"],
-        user=os.environ["SUPABASE_DB_USER"],
-        password=os.environ["SUPABASE_DB_PASSWORD"],
+        host=_setting("SUPABASE_DB_HOST"),
+        port=_setting("SUPABASE_DB_PORT", "5432"),
+        dbname=_setting("SUPABASE_DB_NAME"),
+        user=_setting("SUPABASE_DB_USER"),
+        password=_setting("SUPABASE_DB_PASSWORD"),
     )
 
 
