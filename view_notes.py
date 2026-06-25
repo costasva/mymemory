@@ -1,15 +1,29 @@
 """MyMemory — view and search saved notes."""
 
+from zoneinfo import ZoneInfo
+
 import pandas as pd
 import streamlit as st
 
 from db import TABLE_NAME, get_connection
 
-st.set_page_config(page_title="View Notes — MyMemory", page_icon="📒")
-
 st.title("📒 View Notes")
 
 RECENT_LIMIT = 10
+
+if "searching" not in st.session_state:
+    st.session_state.searching = False
+
+
+def browser_tz() -> ZoneInfo | None:
+    """Return the browser's timezone, if Streamlit reported one."""
+    tz = getattr(st.context, "timezone", None)
+    if not tz:
+        return None
+    try:
+        return ZoneInfo(tz)
+    except Exception:
+        return None
 
 
 def fetch_recent(limit: int = RECENT_LIMIT) -> list[tuple]:
@@ -55,12 +69,20 @@ def search(keyword: str, text: str) -> list[tuple]:
 
 
 def to_dataframe(rows: list[tuple]) -> pd.DataFrame:
+    tz = browser_tz()
+
+    def fmt(created_at):
+        if not created_at:
+            return ""
+        # created_at is timezone-aware (UTC) from the timestamptz column;
+        # convert to the browser's local timezone for display.
+        local = created_at.astimezone(tz) if tz else created_at
+        return local.strftime("%Y-%m-%d %H:%M")
+
     return pd.DataFrame(
         [
             {
-                "Date": created_at.strftime("%Y-%m-%d %H:%M")
-                if created_at
-                else "",
+                "Date": fmt(created_at),
                 "Note": body,
                 "Keywords": ", ".join(keywords) if keywords else "",
             }
@@ -69,13 +91,34 @@ def to_dataframe(rows: list[tuple]) -> pd.DataFrame:
     )
 
 
+def start_search() -> None:
+    if st.session_state.txt.strip() or st.session_state.kw.strip():
+        st.session_state.searching = True
+
+
+def reset_search() -> None:
+    st.session_state.txt = ""
+    st.session_state.kw = ""
+    st.session_state.searching = False
+
+
 with st.form("search_form"):
     col1, col2 = st.columns(2)
-    keyword = col1.text_input("Search by keyword")
-    text = col2.text_input("Search in note text")
-    do_search = st.form_submit_button("Search", type="primary")
+    # Order matches the table below: note text, then keywords.
+    text = col1.text_input("Search in note text", key="txt")
+    keyword = col2.text_input("Search by keyword", key="kw")
 
-if do_search and (keyword.strip() or text.strip()):
+    bcol1, bcol2 = st.columns(2)
+    do_search = bcol1.form_submit_button(
+        "Search", type="primary", on_click=start_search
+    )
+    bcol2.form_submit_button(
+        "Reset",
+        disabled=not st.session_state.searching,
+        on_click=reset_search,
+    )
+
+if st.session_state.searching and (text.strip() or keyword.strip()):
     rows = search(keyword, text)
     st.caption(f"{len(rows)} matching note(s)")
 else:
