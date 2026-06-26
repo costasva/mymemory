@@ -126,10 +126,8 @@ else:
     st.caption(f"Showing the {RECENT_LIMIT} most recent notes")
 
 if rows:
-    st.dataframe(
-        to_dataframe(rows),
-        use_container_width=True,
-        hide_index=True,
-    )
+    # st.table renders a static HTML table whose cells wrap long text onto
+    # multiple lines, unlike st.dataframe which truncates to a single line.
+    st.table(to_dataframe(rows).style.hide(axis="index"))
 else:
     st.info("No notes to show yet.")
