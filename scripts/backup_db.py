@@ -1,19 +1,24 @@
 """Back up the MyMemory database to a local JSON file.
 
-Run:
+Run from the repo root:
 
-    uv run python backup_db.py
+    uv run python scripts/backup_db.py
 
-Writes a timestamped file into the ./backups directory.
+Writes a timestamped file into the ./backups directory (at the repo root).
 """
 
 import json
 import os
+import sys
 from datetime import datetime, timezone
 
-from db import TABLE_NAME, get_connection
+# Allow importing db.py from the repo root when run as scripts/backup_db.py.
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, REPO_ROOT)
 
-BACKUP_DIR = "backups"
+from db import TABLE_NAME, get_connection  # noqa: E402
+
+BACKUP_DIR = os.path.join(REPO_ROOT, "backups")
 
 
 def main() -> None:

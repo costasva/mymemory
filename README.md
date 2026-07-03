@@ -33,7 +33,7 @@ SUPABASE_DB_PASSWORD=...
 ## Create the database table
 
 ```bash
-uv run python create_tables.py
+uv run python scripts/create_tables.py
 ```
 
 ## Run the app
@@ -47,7 +47,7 @@ uv run streamlit run app.py
 Writes a timestamped JSON file into `./backups`:
 
 ```bash
-uv run python backup_db.py
+uv run python scripts/backup_db.py
 ```
 
 ## Files
@@ -57,5 +57,5 @@ uv run python backup_db.py
 | `app.py` | Main page — save a note |
 | `pages/1_View_Notes.py` | View / search notes |
 | `db.py` | Shared DB connection + keyword helpers |
-| `create_tables.py` | Creates the `notes` table |
-| `backup_db.py` | Backs up the database to local JSON |
+| `scripts/create_tables.py` | Creates the `notes` table |
+| `scripts/backup_db.py` | Backs up the database to local JSON |
