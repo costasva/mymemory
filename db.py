@@ -17,7 +17,7 @@ load_dotenv()
 TABLE_NAME = "notes"
 
 
-def _setting(name: str, default: str | None = None) -> str:
+def get_setting(name: str, default: str | None = None) -> str:
     """Look up a config value from env vars first, then Streamlit secrets."""
     if name in os.environ:
         return os.environ[name]
@@ -40,11 +40,11 @@ def _setting(name: str, default: str | None = None) -> str:
 def get_connection():
     """Open a new psycopg2 connection to the Supabase Postgres database."""
     return psycopg2.connect(
-        host=_setting("SUPABASE_DB_HOST"),
-        port=_setting("SUPABASE_DB_PORT", "5432"),
-        dbname=_setting("SUPABASE_DB_NAME"),
-        user=_setting("SUPABASE_DB_USER"),
-        password=_setting("SUPABASE_DB_PASSWORD"),
+        host=get_setting("SUPABASE_DB_HOST"),
+        port=get_setting("SUPABASE_DB_PORT", "5432"),
+        dbname=get_setting("SUPABASE_DB_NAME"),
+        user=get_setting("SUPABASE_DB_USER"),
+        password=get_setting("SUPABASE_DB_PASSWORD"),
     )
 
 
